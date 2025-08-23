@@ -2,6 +2,18 @@
 EXTENDS Integers
 
 (* --algorithm wire
+variables 
+    people = {"alice", "bob"}
+    acc = [p \in people |-> 5],
+    \* acc = {"alice" : 5, "bob" : 5},
+    sender = "alice",
+    receiver = "bob",
+    amount = 3;
+
+define
+    NoOverdraft == \A p \in poeple: acc[p] >= 0;
+    
+end define;
 
 begin
     skip;
