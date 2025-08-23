@@ -8,7 +8,8 @@ variables
     \* acc = {"alice" : 5, "bob" : 5},
     sender = "alice",
     receiver = "bob",
-    amount = 3;
+    amount \in 1..acc[sender]
+    ;
 
 define
     NoOverdrafts == \A p \in people: acc[p] >= 0
@@ -19,9 +20,8 @@ begin
         acc[sender] := acc[sender] - amount;
     Deposit:
         acc[receiver] := acc[receiver] + amount;
-    skip;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "3486c2b7" /\ chksum(tla) = "67c69cc8")
+\* BEGIN TRANSLATION (chksum(pcal) = "f8cc1ca0" /\ chksum(tla) = "cd5df1cf")
 VARIABLES pc, people, acc, sender, receiver, amount
 
 (* define statement *)
@@ -35,7 +35,7 @@ Init == (* Global variables *)
         /\ acc = [p \in people |-> 5]
         /\ sender = "alice"
         /\ receiver = "bob"
-        /\ amount = 3
+        /\ amount \in 1..acc[sender]
         /\ pc = "Withdraw"
 
 Withdraw == /\ pc = "Withdraw"
@@ -45,7 +45,6 @@ Withdraw == /\ pc = "Withdraw"
 
 Deposit == /\ pc = "Deposit"
            /\ acc' = [acc EXCEPT ![receiver] = acc[receiver] + amount]
-           /\ TRUE
            /\ pc' = "Done"
            /\ UNCHANGED << people, sender, receiver, amount >>
 
