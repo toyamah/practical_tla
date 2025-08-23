@@ -16,8 +16,11 @@ define
 end define;
 
 begin
+    Withdraw:
+        acc[sender] := acc[sender] - amount;
+    Deposit:
+        acc[receiver] := acc[receiver] + amount;
     skip;
-end algorithm; *
-)
+end algorithm; *)
 
 =================================
