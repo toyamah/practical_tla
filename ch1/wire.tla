@@ -22,14 +22,16 @@ process Wire \in 1..2
         amount \in 1..acc[sender];
 
 begin
-    Withdraw:
-        acc[sender] := acc[sender] - amount;
-    Deposit:
-        acc[receiver] := acc[receiver] + amount;
+    CheckFunds:
+        if amount <= acc[sender] then
+                acc[sender] := acc[sender] - amount;
+            Deposit:
+                acc[receiver] := acc[receiver] + amount;
+        end if;
 
 end process;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "394af3d1" /\ chksum(tla) = "6b1a81a")
+\* BEGIN TRANSLATION (chksum(pcal) = "8f7d63c5" /\ chksum(tla) = "13c98207")
 VARIABLES pc, people, acc
 
 (* define statement *)
@@ -48,19 +50,22 @@ Init == (* Global variables *)
         /\ sender = [self \in 1..2 |-> "alice"]
         /\ receiver = [self \in 1..2 |-> "bob"]
         /\ amount \in [1..2 -> 1..acc[sender[CHOOSE self \in  1..2 : TRUE]]]
-        /\ pc = [self \in ProcSet |-> "Withdraw"]
+        /\ pc = [self \in ProcSet |-> "CheckFunds"]
 
-Withdraw(self) == /\ pc[self] = "Withdraw"
-                  /\ acc' = [acc EXCEPT ![sender[self]] = acc[sender[self]] - amount[self]]
-                  /\ pc' = [pc EXCEPT ![self] = "Deposit"]
-                  /\ UNCHANGED << people, sender, receiver, amount >>
+CheckFunds(self) == /\ pc[self] = "CheckFunds"
+                    /\ IF amount[self] <= acc[sender[self]]
+                          THEN /\ acc' = [acc EXCEPT ![sender[self]] = acc[sender[self]] - amount[self]]
+                               /\ pc' = [pc EXCEPT ![self] = "Deposit"]
+                          ELSE /\ pc' = [pc EXCEPT ![self] = "Done"]
+                               /\ acc' = acc
+                    /\ UNCHANGED << people, sender, receiver, amount >>
 
 Deposit(self) == /\ pc[self] = "Deposit"
                  /\ acc' = [acc EXCEPT ![receiver[self]] = acc[receiver[self]] + amount[self]]
                  /\ pc' = [pc EXCEPT ![self] = "Done"]
                  /\ UNCHANGED << people, sender, receiver, amount >>
 
-Wire(self) == Withdraw(self) \/ Deposit(self)
+Wire(self) == CheckFunds(self) \/ Deposit(self)
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
 Terminating == /\ \A self \in ProcSet: pc[self] = "Done"
