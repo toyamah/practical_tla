@@ -1,6 +1,6 @@
 ------------------------------ MODULE recycler ------------------------------
 
-EXTENDS Sequences, Integers, FiniteSets
+EXTENDS Sequences, Integers, TLC, FiniteSets
 
 (* --algorithm recycler
 variables
