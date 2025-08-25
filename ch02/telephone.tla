@@ -25,8 +25,10 @@ begin
             skip;
         end either;
     end while;
+
+    assert received = <<1, 2, 3>>;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "2a208dff" /\ chksum(tla) = "e07e2788")
+\* BEGIN TRANSLATION (chksum(pcal) = "c6273144" /\ chksum(tla) = "4a3d5698")
 VARIABLES pc, to_send, received, in_transit
 
 vars == << pc, to_send, received, in_transit >>
@@ -47,7 +49,9 @@ Lbl_1 == /\ pc = "Lbl_1"
                     /\ \/ /\ pc' = "Lbl_2"
                        \/ /\ TRUE
                           /\ pc' = "Lbl_1"
-               ELSE /\ pc' = "Done"
+               ELSE /\ Assert(received = <<1, 2, 3>>, 
+                              "Failure of assertion at line 29, column 5.")
+                    /\ pc' = "Done"
                     /\ UNCHANGED << to_send, in_transit >>
          /\ UNCHANGED received
 
