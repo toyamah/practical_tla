@@ -22,7 +22,11 @@ begin
             with msg \in in_transit do
                 received := Append(received, msg);
                 in_transit := in_transit \ {msg};
-                can_send := TRUE;
+                either
+                    can_send := TRUE;
+                or
+                    skip;
+                end either;
             end with;
         or
             skip;
@@ -31,7 +35,7 @@ begin
 
     assert received = <<1, 2, 3>>;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "9599690e" /\ chksum(tla) = "556954d8")
+\* BEGIN TRANSLATION (chksum(pcal) = "a3ef92ae" /\ chksum(tla) = "bcf8d31")
 VARIABLES pc, to_send, received, in_transit, can_send
 
 vars == << pc, to_send, received, in_transit, can_send >>
@@ -55,7 +59,7 @@ Lbl_1 == /\ pc = "Lbl_1"
                        \/ /\ TRUE
                           /\ pc' = "Lbl_1"
                ELSE /\ Assert(received = <<1, 2, 3>>, 
-                              "Failure of assertion at line 32, column 5.")
+                              "Failure of assertion at line 36, column 5.")
                     /\ pc' = "Done"
                     /\ UNCHANGED << to_send, in_transit, can_send >>
          /\ UNCHANGED received
@@ -64,7 +68,9 @@ Lbl_2 == /\ pc = "Lbl_2"
          /\ \E msg \in in_transit:
               /\ received' = Append(received, msg)
               /\ in_transit' = in_transit \ {msg}
-              /\ can_send' = TRUE
+              /\ \/ /\ can_send' = TRUE
+                 \/ /\ TRUE
+                    /\ UNCHANGED can_send
          /\ pc' = "Lbl_1"
          /\ UNCHANGED to_send
 
