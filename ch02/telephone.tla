@@ -5,21 +5,24 @@ EXTENDS TLC, Integers, Sequences, FiniteSets
 variables
     to_send = <<1, 2, 3>>,
     received = <<>>,
-    in_transit = {}
+    in_transit = {},
+    can_send = TRUE
     ;
 
 begin
     while Len(received) < 3 do
-        if to_send /= <<>> then
+        if can_send /\ to_send /= <<>> then
             \* Send the first item in to_send.
             in_transit := in_transit \union {Head(to_send)};
             to_send := Tail(to_send);
+            can_send := FALSE;
         end if;
 
         either
             with msg \in in_transit do
                 received := Append(received, msg);
                 in_transit := in_transit \ {msg};
+                can_send := TRUE;
             end with;
         or
             skip;
@@ -28,37 +31,40 @@ begin
 
     assert received = <<1, 2, 3>>;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "c6273144" /\ chksum(tla) = "4a3d5698")
-VARIABLES pc, to_send, received, in_transit
+\* BEGIN TRANSLATION (chksum(pcal) = "9599690e" /\ chksum(tla) = "556954d8")
+VARIABLES pc, to_send, received, in_transit, can_send
 
-vars == << pc, to_send, received, in_transit >>
+vars == << pc, to_send, received, in_transit, can_send >>
 
 Init == (* Global variables *)
         /\ to_send = <<1, 2, 3>>
         /\ received = <<>>
         /\ in_transit = {}
+        /\ can_send = TRUE
         /\ pc = "Lbl_1"
 
 Lbl_1 == /\ pc = "Lbl_1"
          /\ IF Len(received) < 3
-               THEN /\ IF to_send /= <<>>
+               THEN /\ IF can_send /\ to_send /= <<>>
                           THEN /\ in_transit' = (in_transit \union {Head(to_send)})
                                /\ to_send' = Tail(to_send)
+                               /\ can_send' = FALSE
                           ELSE /\ TRUE
-                               /\ UNCHANGED << to_send, in_transit >>
+                               /\ UNCHANGED << to_send, in_transit, can_send >>
                     /\ \/ /\ pc' = "Lbl_2"
                        \/ /\ TRUE
                           /\ pc' = "Lbl_1"
                ELSE /\ Assert(received = <<1, 2, 3>>, 
-                              "Failure of assertion at line 29, column 5.")
+                              "Failure of assertion at line 32, column 5.")
                     /\ pc' = "Done"
-                    /\ UNCHANGED << to_send, in_transit >>
+                    /\ UNCHANGED << to_send, in_transit, can_send >>
          /\ UNCHANGED received
 
 Lbl_2 == /\ pc = "Lbl_2"
          /\ \E msg \in in_transit:
               /\ received' = Append(received, msg)
               /\ in_transit' = in_transit \ {msg}
+              /\ can_send' = TRUE
          /\ pc' = "Lbl_1"
          /\ UNCHANGED to_send
 
