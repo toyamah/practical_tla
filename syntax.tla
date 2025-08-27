@@ -12,6 +12,7 @@ EXTENDS TLC , Integers, Sequences, FiniteSets
 
 define
     Filter(S, P(_)) == { x \in S : P(x) }
+    MAX(S) == CHOOSE x \in S : \A y \in S: x >= y
 end define;
 
 \* 
@@ -30,6 +31,12 @@ macro set_operations() begin
 
     print {x \in {1, 2, 3, 4, 5} : x % 2 = 1} ; \* Filter
     print Filter({1, 2, 3, 4, 5}, LAMBDA x: x % 2 = 1) ; \* Define Filter functin
+
+    \* https://old.learntla.com/tla/logic/
+    print \A x \in {1, 2, 3}: x >= 1; \* all elements satisfy the condition
+    \* print \A x \in <<1, 2, 3>>: x >= 1; \* Error. Not a set
+    print \E x \in {1, 2, 3}: x = 2; \* at least one element satisfies the condition
+    \* print \E x \in <<1, 2, 3>>: x = 2; \* Error. Not a set
 end macro;
 
 macro tuples() begin
@@ -41,6 +48,12 @@ macro tuples() begin
     print Append(<<1, 2>>, 3) = <<1, 2, 3>> ;
     print <<1>> \o <<2>> = <<1, 2>> ; \* combile two tuples
     print Len(<<1, 2, 3>>) = 3 ;
+
+    \* https://old.learntla.com/tla/logic/
+    print CHOOSE x \in {1, 2, 3} : x > 1; \* 2. Choose one element
+    \* print CHOOSE x \in (1, 2, 3) : x > 1; \* Error. Not a set
+    print MAX(1..100); \* Define MAX function
+
 end macro;
 
 begin
@@ -49,15 +62,16 @@ begin
     \* print alphas; \* {"a", "b"}
     \* print nums; \* {1, 2, 3}
 
-    \* set_operations();
-    tuples();
+    set_operations();
+    \* tuples();
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "5429c3a5" /\ chksum(tla) = "73296a08")
+\* BEGIN TRANSLATION (chksum(pcal) = "c19a3523" /\ chksum(tla) = "b352463f")
 VARIABLE pc
 
 (* define statement *)
 Filter(S, P(_)) == { x \in S : P(x) }
+MAX(S) == CHOOSE x \in S : \A y \in S: x >= y
 
 
 vars == << pc >>
@@ -65,14 +79,18 @@ vars == << pc >>
 Init == /\ pc = "Lbl_1"
 
 Lbl_1 == /\ pc = "Lbl_1"
-         /\ PrintT(<<1, 2>>)
-         /\ PrintT(<<1, 2>> = <<2, 1>>)
-         /\ PrintT(<<100, 200>>[1] = 100)
-         /\ PrintT(Head(<<1, 2>>) = 1)
-         /\ PrintT(Tail(<<1, 2, 3>>) = <<2, 3>>)
-         /\ PrintT(Append(<<1, 2>>, 3) = <<1, 2, 3>>)
-         /\ PrintT(<<1>> \o <<2>> = <<1, 2>>)
-         /\ PrintT(Len(<<1, 2, 3>>) = 3)
+         /\ PrintT(1 \in {1, 2})
+         /\ PrintT(3 \notin {1, 2})
+         /\ PrintT({1, 2} \subseteq {1, 2, 3})
+         /\ PrintT({1, 2} \union {2, 3} = {1, 2, 3})
+         /\ PrintT({1, 2} \intersect {2, 3} = {2})
+         /\ PrintT({1, 2} \ {2, 3} = {1})
+         /\ PrintT(SUBSET {1, 2} = { {}, {1}, {2}, {1, 2} })
+         /\ PrintT(Cardinality({1, 2, 3}) = 3)
+         /\ PrintT({x \in {1, 2, 3, 4, 5} : x % 2 = 1})
+         /\ PrintT(Filter({1, 2, 3, 4, 5}, LAMBDA x: x % 2 = 1))
+         /\ PrintT(\A x \in {1, 2, 3}: x >= 1)
+         /\ PrintT(\E x \in {1, 2, 3}: x = 2)
          /\ pc' = "Done"
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
