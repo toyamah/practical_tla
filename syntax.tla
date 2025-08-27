@@ -1,14 +1,17 @@
 ---- MODULE syntax ----
 EXTENDS TLC , Integers, Sequences, FiniteSets
 
+FLAGS == {"f1", "f2"}
 (* --algorithm syntax
 
-\* variables
+variables
     \* x \in 1..2
     \* ,y \in 1..3
     \* alphas = {"a", "b"}
     \* ,nums = (1..3)
-    \* ;
+    \* flags = [f \in FLAGS]
+    flags = [f \in FLAGS |-> FALSE]
+    ;
 
 define
     Filter(S, P(_)) == { x \in S : P(x) }
@@ -62,35 +65,33 @@ begin
     \* print alphas; \* {"a", "b"}
     \* print nums; \* {1, 2, 3}
 
-    set_operations();
+    \* set_operations();
     \* tuples();
 
+    with f \in FLAGS do
+        flags[f] := TRUE;
+    end with;
+    print flags; \* Prints [f1 |-> TRUE, f2 |-> FALSE] and [f1 |-> FALSE, f2 |-> TRUE]
+
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "c19a3523" /\ chksum(tla) = "b352463f")
-VARIABLE pc
+\* BEGIN TRANSLATION (chksum(pcal) = "d4e79dd4" /\ chksum(tla) = "d6291dcc")
+VARIABLES pc, flags
 
 (* define statement *)
 Filter(S, P(_)) == { x \in S : P(x) }
 MAX(S) == CHOOSE x \in S : \A y \in S: x >= y
 
 
-vars == << pc >>
+vars == << pc, flags >>
 
-Init == /\ pc = "Lbl_1"
+Init == (* Global variables *)
+        /\ flags = [f \in FLAGS |-> FALSE]
+        /\ pc = "Lbl_1"
 
 Lbl_1 == /\ pc = "Lbl_1"
-         /\ PrintT(1 \in {1, 2})
-         /\ PrintT(3 \notin {1, 2})
-         /\ PrintT({1, 2} \subseteq {1, 2, 3})
-         /\ PrintT({1, 2} \union {2, 3} = {1, 2, 3})
-         /\ PrintT({1, 2} \intersect {2, 3} = {2})
-         /\ PrintT({1, 2} \ {2, 3} = {1})
-         /\ PrintT(SUBSET {1, 2} = { {}, {1}, {2}, {1, 2} })
-         /\ PrintT(Cardinality({1, 2, 3}) = 3)
-         /\ PrintT({x \in {1, 2, 3, 4, 5} : x % 2 = 1})
-         /\ PrintT(Filter({1, 2, 3, 4, 5}, LAMBDA x: x % 2 = 1))
-         /\ PrintT(\A x \in {1, 2, 3}: x >= 1)
-         /\ PrintT(\E x \in {1, 2, 3}: x = 2)
+         /\ \E f \in FLAGS:
+              flags' = [flags EXCEPT ![f] = TRUE]
+         /\ PrintT(flags')
          /\ pc' = "Done"
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
