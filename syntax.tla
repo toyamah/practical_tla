@@ -10,6 +10,7 @@ variables
     \* alphas = {"a", "b"}
     \* ,nums = (1..3)
     \* flags = [f \in FLAGS]
+    \* function: https://old.learntla.com/tla/functions/
     flags = [f \in FLAGS |-> FALSE]
     ;
 
@@ -59,6 +60,17 @@ macro tuples() begin
 
 end macro;
 
+\* function: https://old.learntla.com/tla/functions/
+\* > The word ‘function’ can cause a lot of misunderstanding.
+\* > They are not similar to functions in other languages- that’s operators.
+\* > Instead, functions are closer in nature to hashes or dictionaries, except that you can choose to programmatically determine the value from the key. 
+macro function() begin
+    with f \in FLAGS do
+        flags[f] := TRUE;
+    end with;
+    print flags; \* Prints [f1 |-> TRUE, f2 |-> FALSE] and [f1 |-> FALSE, f2 |-> TRUE]
+end macro;
+
 begin
     \* print {x, y}; \* {1}, {1, 2}, {1, 3}, {2}, {2, 1} ...
 
@@ -67,11 +79,7 @@ begin
 
     \* set_operations();
     \* tuples();
-
-    with f \in FLAGS do
-        flags[f] := TRUE;
-    end with;
-    print flags; \* Prints [f1 |-> TRUE, f2 |-> FALSE] and [f1 |-> FALSE, f2 |-> TRUE]
+    function();
 
 end algorithm; *)
 \* BEGIN TRANSLATION (chksum(pcal) = "d4e79dd4" /\ chksum(tla) = "d6291dcc")
