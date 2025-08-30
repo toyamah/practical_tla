@@ -11,7 +11,24 @@ variables
     \* ,nums = (1..3)
     \* flags = [f \in FLAGS]
     \* function: https://old.learntla.com/tla/functions/
-    flags = [f \in FLAGS |-> FALSE]
+    \* flags = [f \in FLAGS |-> FALSE],
+
+    \* \* like set of Map<String, String | Boolean>
+    \* HardcodedItemSet = {
+    \*     [item |-> "a", size |-> 1, value |-> 1],
+    \*     [item |-> "b", size |-> 2, value |-> 3],
+    \*     [item |-> "c", size |-> 3, value |-> 1]
+    \* },
+    \* \* like Map<Item, Map<Size | Value, Integer>>>
+    \* HardcodedItemSet = [
+    \*     "a" |-> [size |-> 1, value |-> 1],
+    \*     "b" |-> [size |-> 2, value |-> 3],
+    \*     "c" |-> [size |-> 3, value |-> 1]
+    \* ],
+    Items = {"a", "b", "c"}
+    , ItemParams = [size: 2..3, value: 0..1]
+    \* , ItemSets = [a: ItemParams, b: ItemParams]
+    , ItemSets = [Items -> ItemParams] \* this is equivalent to the above
     ;
 
 define
@@ -79,28 +96,39 @@ begin
 
     \* set_operations();
     \* tuples();
-    function();
+    \* function();
+    \* with s \in HardcodedItemSet do
+    \*     print s.item;
+    \* end with;
+
+    print ItemSets;
+    \* with s \in ItemSets do
+    \*     print s.a;
+    \*     print s.b;
+    \* end with;
+
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "d4e79dd4" /\ chksum(tla) = "d6291dcc")
-VARIABLES pc, flags
+\* BEGIN TRANSLATION (chksum(pcal) = "4bd15a05" /\ chksum(tla) = "36be6970")
+VARIABLES pc, Items, ItemParams, ItemSets
 
 (* define statement *)
 Filter(S, P(_)) == { x \in S : P(x) }
 MAX(S) == CHOOSE x \in S : \A y \in S: x >= y
 
 
-vars == << pc, flags >>
+vars == << pc, Items, ItemParams, ItemSets >>
 
 Init == (* Global variables *)
-        /\ flags = [f \in FLAGS |-> FALSE]
+        /\ Items = {"a", "b", "c"}
+        /\ ItemParams = [size: 2..3, value: 0..1]
+        /\ ItemSets = [Items -> ItemParams]
         /\ pc = "Lbl_1"
 
 Lbl_1 == /\ pc = "Lbl_1"
-         /\ \E f \in FLAGS:
-              flags' = [flags EXCEPT ![f] = TRUE]
-         /\ PrintT(flags')
+         /\ PrintT(ItemSets)
          /\ pc' = "Done"
+         /\ UNCHANGED << Items, ItemParams, ItemSets >>
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
 Terminating == pc = "Done" /\ UNCHANGED vars
