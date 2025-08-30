@@ -35,4 +35,15 @@ ValidKnapsacks(itemset) ==
 KnapsackValue(sack, itemset) ==
     LET value_for(item) == itemset[item].value * sack[item]
     IN PT!ReduceSet(LAMBDA item, acc: value_for(item) + acc, Items, 0)
+
+
+\* a: 1 x 1, b: 3 x 2, c: 0 x 3
+ASSUME PrintT(
+    KnapsackSize( [a |-> 1, b |-> 3, c |-> 0], HardcodedItemSet) 
+)
+
+\* a: 1 x 1, b: 3 x 3, c: 0 x 1
+ASSUME PrintT(
+    KnapsackValue( [a |-> 1, b |-> 3, c |-> 0], HardcodedItemSet) 
+)
 ====
