@@ -29,19 +29,26 @@ begin Read:
         await Len(queue) > 0;
         current_message := Head(queue);
         queue := Tail(queue);
+        either
+            skip;
+        or
+            NotifyFailure:
+                current_message := "none";
+                add_to_queue("fail");
+        end either;
     end while;
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "5ed30c9c" /\ chksum(tla) = "15dee3e8")
-VARIABLE queue
+\* BEGIN TRANSLATION (chksum(pcal) = "32a75d24" /\ chksum(tla) = "87cda22e")
+VARIABLES pc, queue
 
 (* define statement *)
 BoundedQueue == Len(queue) <= MaxQueueSize
 
 VARIABLE current_message
 
-vars == << queue, current_message >>
+vars == << pc, queue, current_message >>
 
 ProcSet == {"writer"} \cup {"reader"}
 
@@ -49,14 +56,32 @@ Init == (* Global variables *)
         /\ queue = <<>>
         (* Process reader *)
         /\ current_message = "none"
+        /\ pc = [self \in ProcSet |-> CASE self = "writer" -> "Write"
+                                        [] self = "reader" -> "Read"]
 
-writer == /\ Len(queue) < MaxQueueSize
-          /\ queue' = Append(queue, "msg")
-          /\ UNCHANGED current_message
+Write == /\ pc["writer"] = "Write"
+         /\ Len(queue) < MaxQueueSize
+         /\ queue' = Append(queue, "msg")
+         /\ pc' = [pc EXCEPT !["writer"] = "Write"]
+         /\ UNCHANGED current_message
 
-reader == /\ Len(queue) > 0
-          /\ current_message' = Head(queue)
-          /\ queue' = Tail(queue)
+writer == Write
+
+Read == /\ pc["reader"] = "Read"
+        /\ Len(queue) > 0
+        /\ current_message' = Head(queue)
+        /\ queue' = Tail(queue)
+        /\ \/ /\ TRUE
+              /\ pc' = [pc EXCEPT !["reader"] = "Read"]
+           \/ /\ pc' = [pc EXCEPT !["reader"] = "NotifyFailure"]
+
+NotifyFailure == /\ pc["reader"] = "NotifyFailure"
+                 /\ current_message' = "none"
+                 /\ Len(queue) < MaxQueueSize
+                 /\ queue' = Append(queue, "fail")
+                 /\ pc' = [pc EXCEPT !["reader"] = "Read"]
+
+reader == Read \/ NotifyFailure
 
 Next == writer \/ reader
 
