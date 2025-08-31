@@ -10,11 +10,15 @@ define
     BoundedQueue == Len(queue) <= MaxQueueSize
 end define;
 
+macro add_to_queue(value) begin
+    await Len(queue) < MaxQueueSize;
+    queue := Append(queue, value);
+end macro;
+
 process writer = "writer"
 begin Write:
     while TRUE do
-        await Len(queue) < MaxQueueSize;
-        queue := Append(queue, 1);
+        add_to_queue("msg");
     end while;
 end process;
 
@@ -29,7 +33,7 @@ begin Read:
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "75f87ffb" /\ chksum(tla) = "dd649344")
+\* BEGIN TRANSLATION (chksum(pcal) = "5ed30c9c" /\ chksum(tla) = "15dee3e8")
 VARIABLE queue
 
 (* define statement *)
@@ -47,7 +51,7 @@ Init == (* Global variables *)
         /\ current_message = "none"
 
 writer == /\ Len(queue) < MaxQueueSize
-          /\ queue' = Append(queue, 1)
+          /\ queue' = Append(queue, "msg")
           /\ UNCHANGED current_message
 
 reader == /\ Len(queue) > 0
