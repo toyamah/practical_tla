@@ -22,7 +22,8 @@ begin Write:
     end while;
 end process;
 
-process reader = "reader"
+\* process reader = "reader"
+process reader \in {"r1", "r2"} \* two reader processes
 variable current_message = "none";
 begin Read:
     while TRUE do
@@ -34,13 +35,13 @@ begin Read:
         or
             NotifyFailure:
                 current_message := "none";
-                add_to_queue("fail");
+                add_to_queue(self);
         end either;
     end while;
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "32a75d24" /\ chksum(tla) = "87cda22e")
+\* BEGIN TRANSLATION (chksum(pcal) = "11d79f1e" /\ chksum(tla) = "19541e1")
 VARIABLES pc, queue
 
 (* define statement *)
@@ -50,14 +51,14 @@ VARIABLE current_message
 
 vars == << pc, queue, current_message >>
 
-ProcSet == {"writer"} \cup {"reader"}
+ProcSet == {"writer"} \cup ({"r1", "r2"})
 
 Init == (* Global variables *)
         /\ queue = <<>>
         (* Process reader *)
-        /\ current_message = "none"
+        /\ current_message = [self \in {"r1", "r2"} |-> "none"]
         /\ pc = [self \in ProcSet |-> CASE self = "writer" -> "Write"
-                                        [] self = "reader" -> "Read"]
+                                        [] self \in {"r1", "r2"} -> "Read"]
 
 Write == /\ pc["writer"] = "Write"
          /\ Len(queue) < MaxQueueSize
@@ -67,23 +68,24 @@ Write == /\ pc["writer"] = "Write"
 
 writer == Write
 
-Read == /\ pc["reader"] = "Read"
-        /\ Len(queue) > 0
-        /\ current_message' = Head(queue)
-        /\ queue' = Tail(queue)
-        /\ \/ /\ TRUE
-              /\ pc' = [pc EXCEPT !["reader"] = "Read"]
-           \/ /\ pc' = [pc EXCEPT !["reader"] = "NotifyFailure"]
+Read(self) == /\ pc[self] = "Read"
+              /\ Len(queue) > 0
+              /\ current_message' = [current_message EXCEPT ![self] = Head(queue)]
+              /\ queue' = Tail(queue)
+              /\ \/ /\ TRUE
+                    /\ pc' = [pc EXCEPT ![self] = "Read"]
+                 \/ /\ pc' = [pc EXCEPT ![self] = "NotifyFailure"]
 
-NotifyFailure == /\ pc["reader"] = "NotifyFailure"
-                 /\ current_message' = "none"
-                 /\ Len(queue) < MaxQueueSize
-                 /\ queue' = Append(queue, "fail")
-                 /\ pc' = [pc EXCEPT !["reader"] = "Read"]
+NotifyFailure(self) == /\ pc[self] = "NotifyFailure"
+                       /\ current_message' = [current_message EXCEPT ![self] = "none"]
+                       /\ Len(queue) < MaxQueueSize
+                       /\ queue' = Append(queue, self)
+                       /\ pc' = [pc EXCEPT ![self] = "Read"]
 
-reader == Read \/ NotifyFailure
+reader(self) == Read(self) \/ NotifyFailure(self)
 
-Next == writer \/ reader
+Next == writer
+           \/ (\E self \in {"r1", "r2"}: reader(self))
 
 Spec == Init /\ [][Next]_vars
 
