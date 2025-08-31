@@ -10,36 +10,49 @@ define
     BoundedQueue == Len(queue) <= MaxQueueSize
 end define;
 
-begin
-    print Len(queue);
+process writer = "writer"
+begin Write:
+    while TRUE do
+        queue := Append(queue, 1);
+    end while;
+end process;
+
+process reader = "reader"
+variable current_message = "none";
+begin Read:
+    while TRUE do
+        current_message := Head(queue);
+        queue := Tail(queue);
+    end while;
+end process;
+
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "99b287b9" /\ chksum(tla) = "d37d91f7")
-VARIABLES pc, queue
+\* BEGIN TRANSLATION (chksum(pcal) = "86a8ec8d" /\ chksum(tla) = "54fb25a5")
+VARIABLE queue
 
 (* define statement *)
 BoundedQueue == Len(queue) <= MaxQueueSize
 
+VARIABLE current_message
 
-vars == << pc, queue >>
+vars == << queue, current_message >>
+
+ProcSet == {"writer"} \cup {"reader"}
 
 Init == (* Global variables *)
         /\ queue = <<>>
-        /\ pc = "Lbl_1"
+        (* Process reader *)
+        /\ current_message = "none"
 
-Lbl_1 == /\ pc = "Lbl_1"
-         /\ PrintT(Len(queue))
-         /\ pc' = "Done"
-         /\ queue' = queue
+writer == /\ queue' = Append(queue, 1)
+          /\ UNCHANGED current_message
 
-(* Allow infinite stuttering to prevent deadlock on termination. *)
-Terminating == pc = "Done" /\ UNCHANGED vars
+reader == /\ current_message' = Head(queue)
+          /\ queue' = Tail(queue)
 
-Next == Lbl_1
-           \/ Terminating
+Next == writer \/ reader
 
 Spec == Init /\ [][Next]_vars
-
-Termination == <>(pc = "Done")
 
 \* END TRANSLATION 
 ====
