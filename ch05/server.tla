@@ -2,21 +2,34 @@
 EXTENDS TLC, Integers, Sequences
 CONSTANTS MaxQueueSize
 
-
 (*--algorithm server
+variables
+    queue = <<>>;
+
+define
+    BoundedQueue == Len(queue) <= MaxQueueSize
+end define;
+
 begin
-    print MaxQueueSize;
+    print Len(queue);
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "3ffa4aa5" /\ chksum(tla) = "d8e1bbfd")
-VARIABLE pc
+\* BEGIN TRANSLATION (chksum(pcal) = "99b287b9" /\ chksum(tla) = "d37d91f7")
+VARIABLES pc, queue
 
-vars == << pc >>
+(* define statement *)
+BoundedQueue == Len(queue) <= MaxQueueSize
 
-Init == /\ pc = "Lbl_1"
+
+vars == << pc, queue >>
+
+Init == (* Global variables *)
+        /\ queue = <<>>
+        /\ pc = "Lbl_1"
 
 Lbl_1 == /\ pc = "Lbl_1"
-         /\ PrintT(MaxQueueSize)
+         /\ PrintT(Len(queue))
          /\ pc' = "Done"
+         /\ queue' = queue
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
 Terminating == pc = "Done" /\ UNCHANGED vars
