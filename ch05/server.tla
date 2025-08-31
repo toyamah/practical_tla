@@ -13,6 +13,7 @@ end define;
 process writer = "writer"
 begin Write:
     while TRUE do
+        await Len(queue) < MaxQueueSize;
         queue := Append(queue, 1);
     end while;
 end process;
@@ -21,13 +22,14 @@ process reader = "reader"
 variable current_message = "none";
 begin Read:
     while TRUE do
+        await Len(queue) > 0;
         current_message := Head(queue);
         queue := Tail(queue);
     end while;
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "86a8ec8d" /\ chksum(tla) = "54fb25a5")
+\* BEGIN TRANSLATION (chksum(pcal) = "75f87ffb" /\ chksum(tla) = "dd649344")
 VARIABLE queue
 
 (* define statement *)
@@ -44,10 +46,12 @@ Init == (* Global variables *)
         (* Process reader *)
         /\ current_message = "none"
 
-writer == /\ queue' = Append(queue, 1)
+writer == /\ Len(queue) < MaxQueueSize
+          /\ queue' = Append(queue, 1)
           /\ UNCHANGED current_message
 
-reader == /\ current_message' = Head(queue)
+reader == /\ Len(queue) > 0
+          /\ current_message' = Head(queue)
           /\ queue' = Tail(queue)
 
 Next == writer \/ reader
