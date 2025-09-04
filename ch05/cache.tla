@@ -20,12 +20,13 @@ variables
 begin
     UseResources:
         while TRUE do
+            await resource_left >= resources_needed;
             resource_left := resource_left - resources_needed;
         end while;
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "e467a47e" /\ chksum(tla) = "7c471c0b")
+\* BEGIN TRANSLATION (chksum(pcal) = "b3355840" /\ chksum(tla) = "5f8dae3e")
 VARIABLE resource_left
 
 (* define statement *)
@@ -42,7 +43,8 @@ Init == (* Global variables *)
         (* Process actor *)
         /\ resources_needed \in 1..MaxConsumerReq
 
-actor == /\ resource_left' = resource_left - resources_needed
+actor == /\ resource_left >= resources_needed
+         /\ resource_left' = resource_left - resources_needed
          /\ UNCHANGED resources_needed
 
 Next == actor
