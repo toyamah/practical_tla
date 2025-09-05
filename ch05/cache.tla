@@ -1,10 +1,14 @@
 ---- MODULE cache ----
 EXTENDS TLC, Integers
 
-CONSTANT ResourceCap, MaxConsumerReq
+CONSTANT
+    ResourceCap,
+    MaxConsumerReq,
+    Actors
 
 ASSUME ResourceCap > 0
 ASSUME MaxConsumerReq \in 1..ResourceCap
+ASSUME Actors /= {}
 
 (* --algorithm cache
 
@@ -21,7 +25,7 @@ begin
         goto Tick;
 end process;
 
-process actor = "actor"
+process actor \in Actors
 variables
     resources_needed \in 1..MaxConsumerReq
 begin
@@ -33,7 +37,7 @@ begin
 end process;
 
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "6e16e193" /\ chksum(tla) = "1a496b8a")
+\* BEGIN TRANSLATION (chksum(pcal) = "3f011064" /\ chksum(tla) = "bffae8ae")
 VARIABLES pc, resource_left
 
 (* define statement *)
@@ -43,14 +47,14 @@ VARIABLE resources_needed
 
 vars == << pc, resource_left, resources_needed >>
 
-ProcSet == {"time"} \cup {"actor"}
+ProcSet == {"time"} \cup (Actors)
 
 Init == (* Global variables *)
         /\ resource_left = ResourceCap
         (* Process actor *)
-        /\ resources_needed \in 1..MaxConsumerReq
+        /\ resources_needed \in [Actors -> 1..MaxConsumerReq]
         /\ pc = [self \in ProcSet |-> CASE self = "time" -> "Tick"
-                                        [] self = "actor" -> "UseResources"]
+                                        [] self \in Actors -> "UseResources"]
 
 Tick == /\ pc["time"] = "Tick"
         /\ resource_left' = ResourceCap
@@ -59,15 +63,16 @@ Tick == /\ pc["time"] = "Tick"
 
 time == Tick
 
-UseResources == /\ pc["actor"] = "UseResources"
-                /\ resource_left >= resources_needed
-                /\ resource_left' = resource_left - resources_needed
-                /\ pc' = [pc EXCEPT !["actor"] = "UseResources"]
-                /\ UNCHANGED resources_needed
+UseResources(self) == /\ pc[self] = "UseResources"
+                      /\ resource_left >= resources_needed[self]
+                      /\ resource_left' = resource_left - resources_needed[self]
+                      /\ pc' = [pc EXCEPT ![self] = "UseResources"]
+                      /\ UNCHANGED resources_needed
 
-actor == UseResources
+actor(self) == UseResources(self)
 
-Next == time \/ actor
+Next == time
+           \/ (\E self \in Actors: actor(self))
 
 Spec == Init /\ [][Next]_vars
 
